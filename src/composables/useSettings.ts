@@ -22,6 +22,8 @@ export interface Settings {
   exemptPeriods: ExemptPeriod[]
   /** ISO timestamp the setup step was finished or dismissed. Null means never shown. */
   onboardedAt: string | null
+  /** The claimant's own Site or source options, offered after the state config's. */
+  customSites: string[]
 }
 
 /**
@@ -30,7 +32,26 @@ export interface Settings {
  * — guessing it would be worse than showing nothing.
  */
 function blankSettings(): Settings {
-  return { name: '', stateCode: null, requirements: [], exemptPeriods: [], onboardedAt: null }
+  return {
+    name: '',
+    stateCode: null,
+    requirements: [],
+    exemptPeriods: [],
+    onboardedAt: null,
+    customSites: [],
+  }
+}
+
+/** Trimmed, non-empty, first occurrence kept; anything that isn't a list reads as none. */
+function cleanSites(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const sites: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const site = item.trim()
+    if (site && !sites.includes(site)) sites.push(site)
+  }
+  return sites
 }
 
 function migrateLegacy(): Settings | null {
@@ -45,6 +66,7 @@ function migrateLegacy(): Settings | null {
     requirements: [{ effective: '1970-01-01', total: minPerWeek, minEmployerContacts: null }],
     exemptPeriods: [],
     onboardedAt: null,
+    customSites: [],
   }
 }
 
@@ -57,6 +79,7 @@ function loadSettings(): Settings {
       requirements: Array.isArray(stored.requirements) ? stored.requirements : [],
       exemptPeriods: Array.isArray(stored.exemptPeriods) ? stored.exemptPeriods : [],
       onboardedAt: typeof stored.onboardedAt === 'string' ? stored.onboardedAt : null,
+      customSites: cleanSites(stored.customSites),
     }
   }
   // Below the `stored` branch on purpose: a real profile always wins, so a demo
@@ -112,6 +135,10 @@ function setName(name: string) {
   settings.value.name = name.trim()
 }
 
+function setCustomSites(sites: string[]) {
+  settings.value.customSites = cleanSites(sites)
+}
+
 /**
  * Marks setup as seen. Called whether it was filled in or dismissed, so someone
  * who'd rather not answer isn't asked again every visit.
@@ -131,6 +158,7 @@ export function useSettings() {
     setWeeklyRequirement,
     setStateCode,
     setName,
+    setCustomSites,
     markOnboarded,
   }
 }

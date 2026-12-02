@@ -101,6 +101,37 @@ describe('PreferencesDialog', () => {
     })
   })
 
+  describe('your own sites', () => {
+    afterEach(() => useSettings().setCustomSites([]))
+
+    it('saves one site per line', async () => {
+      const { settings } = useSettings()
+      wrapper = mount(PreferencesDialog, { props: { open: true } })
+      await nextTick()
+      await body()
+        .get('[data-testid="custom-sites"]')
+        .setValue('My Job Search Skill\n\nHacker News')
+      await body().get('.primary').trigger('click')
+      expect(settings.value.customSites).toEqual(['My Job Search Skill', 'Hacker News'])
+    })
+
+    it('leaves them as they were on Cancel', async () => {
+      const { settings, setCustomSites } = useSettings()
+      setCustomSites(['My Job Search Skill'])
+      wrapper = mount(PreferencesDialog, { props: { open: true } })
+      await nextTick()
+      await body().get('[data-testid="custom-sites"]').setValue('Something else')
+      await body().get('.ghost:last-of-type').trigger('click')
+      expect(settings.value.customSites).toEqual(['My Job Search Skill'])
+    })
+
+    it('is not part of first-run setup', async () => {
+      wrapper = mount(PreferencesDialog, { props: { open: true, firstRun: true } })
+      await nextTick()
+      expect(body().find('[data-testid="custom-sites"]').exists()).toBe(false)
+    })
+  })
+
   describe('modal behaviour', () => {
     it('actually opens when mounted with open already true, as on a first run', async () => {
       // Regression: App.vue mounts this with `open` already `true` for a

@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import type { Entry, EntryDraft } from '../types'
 import { useStateConfig } from '../composables/useStateConfig'
+import { useSettings } from '../composables/useSettings'
+import { siteChoices } from '../lib/siteOptions'
 import { resolveActivity } from '../config'
 import { noAutofillAttrs } from '../lib/noAutofill'
 import { followUpFields, type FollowUpCopiedField } from '../lib/followUp'
@@ -9,6 +11,12 @@ import { formatISODate, toLocalISODate } from '../lib/weeks'
 import { captureSourceHost, type CapturedJob } from '../lib/capture'
 
 const { config } = useStateConfig()
+const { settings } = useSettings()
+
+/** The state's Site or source options, then the claimant's own from Preferences. */
+const siteOptions = computed(() =>
+  siteChoices(config.value.siteOptions, settings.value.customSites),
+)
 
 const props = defineProps<{
   editing?: Entry | null
@@ -55,7 +63,7 @@ const siteChoice = ref('')
 const legacyActivityLabel = ref('')
 
 function isKnownSite(value: string): boolean {
-  return config.value.siteOptions.includes(value)
+  return siteOptions.value.includes(value)
 }
 
 function syncSiteChoice(value: string) {
@@ -295,7 +303,7 @@ function handleCancel() {
         <label for="f-site">Site or source</label>
         <select id="f-site" v-model="siteChoice">
           <option value="">Select a site…</option>
-          <option v-for="opt in config.siteOptions" :key="opt" :value="opt">{{ opt }}</option>
+          <option v-for="opt in siteOptions" :key="opt" :value="opt">{{ opt }}</option>
           <option :value="OTHER_SITE">Other…</option>
         </select>
         <input

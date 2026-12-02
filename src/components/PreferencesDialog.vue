@@ -18,8 +18,15 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 
-const { settings, schedule, setWeeklyRequirement, setStateCode, setName, markOnboarded } =
-  useSettings()
+const {
+  settings,
+  schedule,
+  setWeeklyRequirement,
+  setStateCode,
+  setName,
+  setCustomSites,
+  markOnboarded,
+} = useSettings()
 const { isDark, toggleTheme } = useTheme()
 const { storage } = useStorageBackend()
 
@@ -29,6 +36,8 @@ const storageSettings = ref<InstanceType<typeof StorageSettings> | null>(null)
 // Edited locally and only committed on save, so dismissing leaves nothing behind.
 const draftName = ref('')
 const draftState = ref('')
+/** One site per line, as typed. */
+const draftSites = ref('')
 
 const draftConfig = computed(() => getStateConfig(draftState.value || null).config)
 
@@ -53,6 +62,7 @@ const draftCount = computed<number | null>({
 function reset() {
   draftName.value = settings.value.name
   draftState.value = settings.value.stateCode ?? ''
+  draftSites.value = settings.value.customSites.join('\n')
   enteredCount.value = resolveRequirement(schedule.value, weekKey.value)?.total ?? null
   storageSettings.value?.reset()
 }
@@ -116,6 +126,8 @@ async function save() {
   if (storageSettings.value && !(await storageSettings.value.commit())) return
   setName(draftName.value)
   setStateCode(draftState.value || null)
+  // Not shown on a first run, where there is nothing typed to commit.
+  if (!props.firstRun) setCustomSites(draftSites.value.split('\n'))
   const count =
     typeof draftCount.value === 'number' && draftCount.value > 0 ? draftCount.value : null
   const existing = resolveRequirement(schedule.value, weekKey.value)?.total ?? null
@@ -194,6 +206,20 @@ function dismiss() {
           >
             Look up your {{ draftConfig.jurisdictionLabel.toLowerCase() }}
           </a>
+        </span>
+      </label>
+
+      <label v-if="!firstRun" class="field">
+        <span class="label">Your own sites</span>
+        <textarea
+          v-model="draftSites"
+          rows="3"
+          placeholder="One per line"
+          data-testid="custom-sites"
+          v-bind="noAutofillAttrs"
+        ></textarea>
+        <span class="hint">
+          Added to the Site or source list, after your state's. Kept in this browser.
         </span>
       </label>
 
@@ -276,7 +302,8 @@ h2 {
   color: var(--brass);
 }
 input,
-select {
+select,
+textarea {
   font: inherit;
   font-size: 14px;
   padding: 7px 9px;
