@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useEntries } from './composables/useEntries'
 import { useSettings } from './composables/useSettings'
 import { useStateConfig } from './composables/useStateConfig'
@@ -12,6 +12,7 @@ import {
 } from './lib/weeks'
 import { evaluateWeeks, type WeekStatus } from './lib/requirements'
 import type { Entry, EntryDraft } from './types'
+import { CAPTURE_PREFIX, parseCaptureHash, type CapturedJob } from './lib/capture'
 import AppHeader from './components/AppHeader.vue'
 import DemoDataBanner from './components/DemoDataBanner.vue'
 import WeekGroup from './components/WeekGroup.vue'
@@ -31,6 +32,7 @@ const { config, isFallback, stale } = useStateConfig()
 
 const editingEntry = ref<Entry | null>(null)
 const followUpSource = ref<Entry | null>(null)
+const captured = ref<CapturedJob | null>(null)
 
 // Opens by itself on a first run, and by request from the header after that.
 const firstRun = needsOnboarding.value
@@ -75,6 +77,7 @@ function handleSubmit(draft: EntryDraft) {
   } else {
     addEntry(draft)
     followUpSource.value = null
+    captured.value = null
   }
 }
 
@@ -94,12 +97,14 @@ function scrollToForm() {
 
 function startEdit(entry: Entry) {
   followUpSource.value = null
+  captured.value = null
   editingEntry.value = entry
   scrollToForm()
 }
 
 function startFollowUp(entry: Entry) {
   editingEntry.value = null
+  captured.value = null
   // A fresh copy each click, so selecting the same entry again still registers.
   followUpSource.value = { ...entry }
   scrollToForm()
@@ -108,7 +113,30 @@ function startFollowUp(entry: Entry) {
 function cancelEdit() {
   editingEntry.value = null
   followUpSource.value = null
+  captured.value = null
 }
+
+/**
+ * A capture link from the browser extension (ADR 0012) fills the form once, then
+ * leaves the address bar, so a reload or a bookmark can't fill it again. The
+ * extension reuses an open log tab by changing only the fragment, hence hashchange.
+ */
+function takeCapture() {
+  if (!window.location.hash.startsWith(CAPTURE_PREFIX)) return
+  const job = parseCaptureHash(window.location.hash)
+  history.replaceState(history.state, '', window.location.pathname + window.location.search)
+  if (!job) return
+  editingEntry.value = null
+  followUpSource.value = null
+  captured.value = job
+  scrollToForm()
+}
+
+onMounted(() => {
+  takeCapture()
+  window.addEventListener('hashchange', takeCapture)
+})
+onUnmounted(() => window.removeEventListener('hashchange', takeCapture))
 
 function handlePrint() {
   window.print()
@@ -145,6 +173,7 @@ function handlePrint() {
       <EntryForm
         :editing="editingEntry"
         :following-up="followUpSource"
+        :captured="captured"
         @submit="handleSubmit"
         @cancel="cancelEdit"
       />

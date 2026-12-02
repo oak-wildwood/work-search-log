@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Work Search Log capture",
+  "version": "1.0.0",
+  "description": "Starts a work-search log entry with the job title, employer and URL of the posting you have open.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://oak-wildwood.github.io/work-search-log/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Add this job to the work search log" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Add this job to the work search log"
+    }
+  }
+}
