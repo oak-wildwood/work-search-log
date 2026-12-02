@@ -382,7 +382,7 @@ describe('EntryForm', () => {
     const value = (wrapper: ReturnType<typeof mount>, selector: string) =>
       (wrapper.get(selector).element as HTMLInputElement | HTMLSelectElement).value
 
-    it('fills the title, employer, URL and today, and nothing about what happened', async () => {
+    it("fills the job, today, and the state's online-application activity and result", async () => {
       const wrapper = mount(EntryForm, { props: { captured: job() } })
       await nextTick()
 
@@ -390,32 +390,27 @@ describe('EntryForm', () => {
       expect(value(wrapper, '#f-employer')).toBe('Acme Robotics')
       expect(value(wrapper, '#f-addr')).toBe('https://boards.example.com/acme/jobs/1')
       expect(value(wrapper, '#f-date')).toBe(toLocalISODate(new Date()))
-      // Being on an application page doesn't mean the claimant applied (ADR 0012).
-      expect(value(wrapper, '#f-activity')).toBe('')
-      expect(value(wrapper, '#f-result')).toBe('')
+      // Starting values from the generic config (ADR 0012); the site stays blank.
+      expect(value(wrapper, '#f-activity')).toBe('apply_online')
+      expect(value(wrapper, '#f-result')).toBe('Submitted application')
       expect(value(wrapper, '#f-site')).toBe('')
       expect(wrapper.text()).toContain('boards.example.com')
-      expect(wrapper.findAll('.copied').map((tag) => tag.text())).toEqual([
-        'from page',
-        'from page',
-        'from page',
-      ])
+      expect(wrapper.findAll('.copied')).toHaveLength(5)
     })
 
-    it('saves nothing until the claimant picks an activity', async () => {
+    it('saves only when the claimant presses Add to log', async () => {
       const wrapper = mount(EntryForm, { props: { captured: job() } })
       await nextTick()
-      await wrapper.get('form').trigger('submit')
       expect(wrapper.emitted('submit')).toBeUndefined()
 
-      await wrapper.get('#f-activity').setValue('apply_online')
       await wrapper.get('form').trigger('submit')
       const draft = wrapper.emitted('submit')?.[0]?.[0] as EntryDraft
       expect(draft).toMatchObject({
         activityId: 'apply_online',
+        activity: 'Applied online for a job',
         employer: 'Acme Robotics',
         jobType: 'Frontend Engineer',
-        result: '',
+        result: 'Submitted application',
       })
       expect(draft.linkedTo).toBeUndefined()
     })
@@ -424,7 +419,16 @@ describe('EntryForm', () => {
       const wrapper = mount(EntryForm, { props: { captured: job() } })
       await nextTick()
       await wrapper.get('#f-employer').setValue('Acme Robotics, Inc.')
-      expect(wrapper.findAll('.copied')).toHaveLength(2)
+      await wrapper.get('#f-activity').setValue('interview')
+      expect(wrapper.findAll('.copied')).toHaveLength(3)
+    })
+
+    it("uses the claimant's state's wording", async () => {
+      useSettings().setStateCode('WA')
+      const wrapper = mount(EntryForm, { props: { captured: job() } })
+      await nextTick()
+      expect(value(wrapper, '#f-activity')).toBe('apply_employer')
+      expect(value(wrapper, '#f-result')).toBe('Application submitted')
     })
   })
 })

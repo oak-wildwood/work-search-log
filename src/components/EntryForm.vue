@@ -133,14 +133,16 @@ watch(
 const isFollowingUp = computed(() => !!props.followingUp && !props.editing)
 
 // A capture fills the job's title, employer and posting URL from the page the
-// claimant had open, and the date with today (ADR 0012). What they did, and how
-// it went, stays blank: being on an application page doesn't mean they applied.
+// claimant had open, the date with today, and the state config's activity and
+// result for an online application (ADR 0012). All are starting values.
 watch(
   () => props.captured,
   (job) => {
     if (!job) return
     Object.assign(draft, blankDraft(), job)
     draft.date = toLocalISODate(new Date())
+    draft.activityId = config.value.captureActivityId ?? ''
+    draft.result = config.value.captureResult ?? ''
     siteChoice.value = ''
     legacyActivityLabel.value = ''
     message.value = ''
@@ -152,9 +154,18 @@ const isCapture = computed(() => !!props.captured && !props.editing && !props.fo
 const captureHost = computed(() => (props.captured ? captureSourceHost(props.captured) : ''))
 
 /** Marks a field still holding the value a capture filled into it. */
-function isCaptured(field: keyof CapturedJob): boolean {
+function isCaptured(field: keyof CapturedJob | 'activityId' | 'result'): boolean {
   const job = props.captured
-  return isCapture.value && !!job && job[field] !== '' && draft[field] === job[field]
+  if (!isCapture.value || !job) return false
+  if (field === 'activityId') {
+    const preset = config.value.captureActivityId
+    return !!preset && draft.activityId === preset
+  }
+  if (field === 'result') {
+    const preset = config.value.captureResult
+    return !!preset && draft.result === preset
+  }
+  return job[field] !== '' && draft[field] === job[field]
 }
 
 /** Marks a field still holding the value Follow up copied into it. */
@@ -215,8 +226,9 @@ function handleCancel() {
     <div v-if="isCapture" class="follow-up-banner">
       <span class="mode-tag">From page</span>
       <p class="follow-up-hint">
-        Fields marked <em>from page</em> were read off {{ captureHost || 'the job posting' }}, and
-        the date is today. Check them, then say what you did.
+        Fields marked <em>from page</em> were filled from {{ captureHost || 'the job posting' }}:
+        the date is today, and what you did and the result assume you applied there. Check each
+        before adding it.
       </p>
     </div>
 
@@ -263,7 +275,9 @@ function handleCancel() {
         </div>
       </div>
       <div class="field">
-        <label for="f-activity">What you did</label>
+        <label for="f-activity"
+          >What you did <span v-if="isCaptured('activityId')" class="copied">from page</span></label
+        >
         <select id="f-activity" v-model="draft.activityId" required>
           <option value="">Select an activity type…</option>
           <option v-for="opt in config.activityTypes" :key="opt.id" :value="opt.id">
@@ -295,7 +309,9 @@ function handleCancel() {
         />
       </div>
       <div class="field">
-        <label for="f-result">Result</label>
+        <label for="f-result"
+          >Result <span v-if="isCaptured('result')" class="copied">from page</span></label
+        >
         <select id="f-result" v-model="draft.result">
           <option value="">Select result…</option>
           <option v-for="opt in config.resultOptions" :key="opt" :value="opt">{{ opt }}</option>
@@ -303,7 +319,9 @@ function handleCancel() {
       </div>
     </div>
     <div v-else class="field">
-      <label for="f-result">Result</label>
+      <label for="f-result"
+        >Result <span v-if="isCaptured('result')" class="copied">from page</span></label
+      >
       <select id="f-result" v-model="draft.result">
         <option value="">Select result…</option>
         <option v-for="opt in config.resultOptions" :key="opt" :value="opt">{{ opt }}</option>

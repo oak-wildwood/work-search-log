@@ -7,11 +7,12 @@ or application page and the log opens with these filled in:
 - **Employer**
 - **Job posting URL or employer address**: the posting's URL, minus tracking parameters
 - **Date**: today
+- **What you did** and **Result**: your state's wording for an online application, such as
+  "Applied online for a job" and "Application submitted"
 
-Nothing is saved for you. Pick **What you did**, the site and the result, check the filled fields,
-and press **Add to log**. Those choices stay with you because being on an application page doesn't
-mean you sent the application. Fields still holding what came from the page are marked
-**from page**. See [ADR 0012](../docs/decisions/0012-capture-a-job-posting-from-the-browser.md) for
+Nothing is saved for you. Check the filled fields, change anything that's wrong (say, if you only
+looked at the posting and didn't apply), pick the site, and press **Add to log**. Fields still
+holding what the extension filled in are marked **from page**. See [ADR 0012](../docs/decisions/0012-capture-a-job-posting-from-the-browser.md) for
 why the extension fills these fields and no others.
 
 ## Install

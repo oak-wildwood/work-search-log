@@ -30,8 +30,7 @@ job (`employer`, `jobType`, `address`, `phone`, `contactName`, `contract`) and l
 to it, and preselects the state config's `follow_up_activity`
 ([ADR 0011](./docs/decisions/0011-follow-up-preselects-an-activity.md)), while every other field,
 the date included, starts blank. Nothing else may copy from earlier Entries. The other exception is a **capture** from the Chrome extension in
-`extension/`: it fills `jobType`, `employer`, `address` and today's date from the posting the
-claimant has open, and nothing else, and never saves
+`extension/`: it fills `jobType`, `employer`, `address` and today's date from the posting the claimant has open, preselects the state config's `capture_activity` and `capture_result`, fills nothing else, and never saves
 ([ADR 0012](./docs/decisions/0012-capture-a-job-posting-from-the-browser.md)). Widening that needs a
 new ADR too. See
 [ADR 0009](./docs/decisions/0009-follow-up-copies-the-jobs-own-fields.md). The copied list lives in

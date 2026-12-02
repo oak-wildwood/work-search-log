@@ -25,8 +25,15 @@ the address bar, and opens a new Entry with:
   browser never sends to the server.
 - **Date set to today.** The claimant pressed the button while looking at the job, so today is the
   date they're acting on; it is a visible, editable value, the same one the Today button sets.
-- **Blank:** the activity, site, result, contact fields and notes. Being on an application page
-  doesn't mean the application was sent, so what happened stays the claimant's to say.
+- **Activity and result preselected from the state config.** A config may name one of its own
+  activity ids as `capture_activity` and one of its result options as `capture_result`, the same
+  way `follow_up_activity` works ([ADR 0011](./0011-follow-up-preselects-an-activity.md)). They are
+  set to that state's wording for an online application, e.g. "Applied online for a job" and
+  "Application submitted" in Texas. These are starting values for the usual case: the claimant
+  presses the button on the page where they apply. Being on the page doesn't prove they sent the
+  application, so both are marked as filled in, sit in plain view, and can be changed before saving.
+  This was a deliberate choice over leaving them blank, made by the person who uses the tool.
+- **Blank:** the site, contact fields and notes.
 
 Nothing saves until the claimant presses Add to log. A banner names the page the values came from.
 
@@ -36,5 +43,8 @@ Nothing saves until the claimant presses Add to log. A banner names the page the
   only to the log itself, so it can reuse an already-open log tab instead of opening another.
 - A capture link is just a URL fragment, so anything that can open a URL can fill the form the same
   way. That's acceptable: it only fills the form, never saves, and every value is visible first.
-- 0004 still forbids every other form of autofill. A request to fill the activity, the result or any
-  other field from a page, or to save without the claimant pressing Add to log, needs a new record.
+- Neither preselected value is read from the page or inferred from earlier Entries. They come only
+  from config, and a config that names neither leaves both blank.
+- 0004 still forbids every other form of autofill. A request to fill any other field from a page,
+  to infer the activity or result from what the page says, or to save without the claimant pressing
+  Add to log, needs a new record.

@@ -55,6 +55,14 @@ export interface StateConfig {
    * Unset where the state has no follow-up activity, so the choice starts blank.
    */
   followUpActivityId?: string
+  /**
+   * The activity and result a capture from the browser extension preselects: one
+   * of this config's own activity ids and one of its result options. Starting
+   * values the claimant can change, never agency rules (ADR 0012). Unset leaves
+   * the field blank.
+   */
+  captureActivityId?: string
+  captureResult?: string
   contactMethods: string[]
   resultOptions: string[]
   siteOptions: string[]

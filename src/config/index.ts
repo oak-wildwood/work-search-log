@@ -113,6 +113,17 @@ export function normalizeConfig(raw: unknown): StateConfig | null {
     config.followUpActivityId = followUpActivity
   }
 
+  // The same guard for what a capture preselects (ADR 0012): kept only when it
+  // names something this config offers.
+  const captureActivity = str(rec.capture_activity)
+  if (config.activityTypes.some((activity) => activity.id === captureActivity)) {
+    config.captureActivityId = captureActivity
+  }
+  const captureResult = str(rec.capture_result)
+  if (captureResult && config.resultOptions.includes(captureResult)) {
+    config.captureResult = captureResult
+  }
+
   // Date is the one field nothing can degrade past: an undated record isn't a record.
   if (!config.requiredFields.includes('date')) config.requiredFields.unshift('date')
 
