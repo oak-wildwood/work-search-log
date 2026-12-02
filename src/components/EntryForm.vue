@@ -144,8 +144,6 @@ watch(
     siteChoice.value = ''
     legacyActivityLabel.value = ''
     message.value = ''
-    // The posting URL lives among the extra fields, so they're open.
-    showMoreFields.value = true
   },
   { immediate: true },
 )
@@ -341,6 +339,23 @@ function handleCancel() {
       </div>
     </div>
 
+    <!-- Most applications are online, so the link is in the main form. The field
+         still takes a street address or email for anyone applying in person. -->
+    <div class="field">
+      <label for="f-addr"
+        >Job posting URL or employer address
+        <span v-if="isCopied('address')" class="copied">copied</span
+        ><span v-if="isCaptured('address')" class="copied">from page</span></label
+      >
+      <input
+        id="f-addr"
+        v-model="draft.address"
+        type="text"
+        placeholder="https://… or street address"
+        v-bind="noAutofillAttrs"
+      />
+    </div>
+
     <div class="field check-field">
       <label class="check-label" for="f-contract">
         <input id="f-contract" v-model="draft.contract" type="checkbox" />
@@ -352,33 +367,18 @@ function handleCancel() {
     <template v-if="showMoreFields">
       <hr class="divider" />
 
-      <div class="two-col">
-        <div class="field">
-          <label for="f-addr"
-            >Employer address / website <span v-if="isCopied('address')" class="copied">copied</span
-            ><span v-if="isCaptured('address')" class="copied">from page</span></label
-          >
-          <input
-            id="f-addr"
-            v-model="draft.address"
-            type="text"
-            placeholder="Address, email, or URL"
-            v-bind="noAutofillAttrs"
-          />
-        </div>
-        <div class="field">
-          <label for="f-phone"
-            >Employer phone (with area code)
-            <span v-if="isCopied('phone')" class="copied">copied</span></label
-          >
-          <input
-            id="f-phone"
-            v-model="draft.phone"
-            type="text"
-            placeholder="(xxx) xxx-xxxx"
-            v-bind="noAutofillAttrs"
-          />
-        </div>
+      <div class="field">
+        <label for="f-phone"
+          >Employer phone (with area code)
+          <span v-if="isCopied('phone')" class="copied">copied</span></label
+        >
+        <input
+          id="f-phone"
+          v-model="draft.phone"
+          type="text"
+          placeholder="(xxx) xxx-xxxx"
+          v-bind="noAutofillAttrs"
+        />
       </div>
 
       <div class="two-col">

@@ -41,6 +41,22 @@ describe('EntryForm', () => {
     })
   })
 
+  describe('job posting URL field', () => {
+    it('is shown without opening the extra fields, and saves to address', async () => {
+      const wrapper = mount(EntryForm)
+      expect(wrapper.find('#f-phone').exists()).toBe(false)
+      expect(wrapper.get('label[for="f-addr"]').text()).toContain('Job posting URL')
+
+      await wrapper.get('#f-date').setValue('2026-08-10')
+      await wrapper.get('#f-activity').setValue('apply_online')
+      await wrapper.get('#f-addr').setValue('https://acme.example/jobs/1')
+      await wrapper.get('form').trigger('submit')
+
+      const [draft] = wrapper.emitted('submit')![0] as [EntryDraft]
+      expect(draft.address).toBe('https://acme.example/jobs/1')
+    })
+  })
+
   describe('site field sync', () => {
     it('writes a known site straight through', async () => {
       const wrapper = mount(EntryForm)

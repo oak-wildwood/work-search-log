@@ -5,7 +5,7 @@ or application page and the log opens with these filled in:
 
 - **Job sought**: the job title
 - **Employer**
-- **Employer address / website**: the posting's URL, minus tracking parameters
+- **Job posting URL or employer address**: the posting's URL, minus tracking parameters
 - **Date**: today
 
 Nothing is saved for you. Pick **What you did**, the site and the result, check the filled fields,
