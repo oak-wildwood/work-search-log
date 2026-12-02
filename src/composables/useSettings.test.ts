@@ -34,6 +34,7 @@ describe('useSettings demo profile', () => {
       requirements: [],
       exemptPeriods: [],
       onboardedAt: null,
+      customSites: [],
     })
   })
 
@@ -99,5 +100,32 @@ describe('useSettings demo profile', () => {
     expect(settings.value.requirements).toEqual([
       { effective: '2026-01-04', total: 5, minEmployerContacts: 2 },
     ])
+  })
+})
+
+describe('useSettings custom sites', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('VITE_DEMO_DATA', undefined)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('reads settings saved before the list existed as having none', async () => {
+    localStorage.setItem(
+      'work-search-log:settings:v2',
+      JSON.stringify({ name: 'A', stateCode: 'TX', requirements: [], exemptPeriods: [] }),
+    )
+    const { settings } = await loadSettings()
+    expect(settings.value.customSites).toEqual([])
+  })
+
+  it('trims each site and drops blanks and repeats', async () => {
+    const { settings, setCustomSites } = await loadSettings()
+    setCustomSites(['  My Job Search Skill ', '', '   ', 'My Job Search Skill', 'Hacker News'])
+    expect(settings.value.customSites).toEqual(['My Job Search Skill', 'Hacker News'])
   })
 })

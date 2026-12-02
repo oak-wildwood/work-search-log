@@ -57,6 +57,35 @@ describe('EntryForm', () => {
     })
   })
 
+  describe('your own sites', () => {
+    afterEach(() => useSettings().setCustomSites([]))
+
+    it("offers them after the state's options and saves the one picked", async () => {
+      useSettings().setCustomSites(['My Job Search Skill'])
+      const wrapper = mount(EntryForm)
+      const options = wrapper.findAll('#f-site option').map((option) => option.text())
+      expect(options.at(-2)).toBe('My Job Search Skill')
+
+      await wrapper.get('#f-date').setValue('2026-08-10')
+      await wrapper.get('#f-activity').setValue('apply_online')
+      await wrapper.get('#f-site').setValue('My Job Search Skill')
+      await wrapper.get('form').trigger('submit')
+      const draft = wrapper.emitted('submit')?.[0]?.[0] as EntryDraft
+      expect(draft.siteAppliedOn).toBe('My Job Search Skill')
+    })
+
+    it('selects one when editing an entry saved with it', async () => {
+      useSettings().setCustomSites(['My Job Search Skill'])
+      const wrapper = mount(EntryForm, {
+        props: { editing: makeEntry({ siteAppliedOn: 'My Job Search Skill' }) },
+      })
+      await nextTick()
+      expect((wrapper.get('#f-site').element as HTMLSelectElement).value).toBe(
+        'My Job Search Skill',
+      )
+    })
+  })
+
   describe('site field sync', () => {
     it('writes a known site straight through', async () => {
       const wrapper = mount(EntryForm)

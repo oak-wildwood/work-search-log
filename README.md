@@ -23,6 +23,7 @@ setting can also keep a second copy on a small server running on that same compu
 - Entries grouped by week, each week showing a met/short badge against a configurable required
   count
 - Edit or delete any entry
+- Add your own options to the Site or source list in Preferences, kept in your browser
 - Export to CSV (for printing or attaching to a claim)
 - Export/import a full JSON backup — the only copy of this data lives in your browser, so back it
   up before you clear browser data, switch devices, or reinstall

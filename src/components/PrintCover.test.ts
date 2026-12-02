@@ -13,6 +13,7 @@ const settings: Settings = {
   requirements: [],
   exemptPeriods: [],
   onboardedAt: null,
+  customSites: [],
 }
 
 function makeEntry(date: string): Entry {
