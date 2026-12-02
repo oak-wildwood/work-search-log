@@ -143,6 +143,29 @@ describe('followUpActivityId', () => {
   })
 })
 
+describe('captureActivityId and captureResult', () => {
+  it("preselects each state's own wording for an online application", () => {
+    expect(genericConfig.captureActivityId).toBe('apply_online')
+    expect(genericConfig.captureResult).toBe('Submitted application')
+    expect(getStateConfig('TX').config.captureActivityId).toBe('apply_online')
+    expect(getStateConfig('TX').config.captureResult).toBe('Application submitted')
+    expect(getStateConfig('WA').config.captureActivityId).toBe('apply_employer')
+    expect(getStateConfig('WA').config.captureResult).toBe('Application submitted')
+  })
+
+  it("drops a value the config doesn't offer, so the field starts blank", () => {
+    const config = normalizeConfig({
+      code: 'XX',
+      capture_activity: 'apply_onlin',
+      capture_result: 'Applied',
+      activity_types: [{ id: 'apply_online', label: 'Applied', counts_as: 'employer_contact' }],
+      result_options: ['Application submitted'],
+    })
+    expect(config?.captureActivityId).toBeUndefined()
+    expect(config?.captureResult).toBeUndefined()
+  })
+})
+
 describe('isStale', () => {
   const base = { ...genericConfig }
 
@@ -197,6 +220,8 @@ const KNOWN_CONFIG_KEYS = new Set([
   'has_online_logging',
   'activity_types',
   'follow_up_activity',
+  'capture_activity',
+  'capture_result',
   'contact_methods',
   'result_options',
   'site_options',
@@ -250,6 +275,23 @@ describe('bundled config files (raw JSON, before normalization)', () => {
         expect(ids, `${path}: follow_up_activity must be one of its activity ids`).toContain(
           raw.follow_up_activity,
         )
+      })
+
+      it('names its own activity and result for a capture, if it sets them', () => {
+        const ids = (Array.isArray(raw.activity_types) ? raw.activity_types : []).map(
+          (activity: unknown) => ((activity ?? {}) as Record<string, unknown>).id,
+        )
+        const results = Array.isArray(raw.result_options) ? raw.result_options : []
+        if (raw.capture_activity !== undefined) {
+          expect(ids, `${path}: capture_activity must be one of its activity ids`).toContain(
+            raw.capture_activity,
+          )
+        }
+        if (raw.capture_result !== undefined) {
+          expect(results, `${path}: capture_result must be one of its result_options`).toContain(
+            raw.capture_result,
+          )
+        }
       })
 
       it('has unique activity ids', () => {

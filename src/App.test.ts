@@ -62,4 +62,24 @@ describe('App', () => {
     expect(wrapper.text()).toContain('No rules are bundled for that state yet')
     setStateCode(null)
   })
+
+  it('fills the form from a capture link once, then clears it from the address bar', async () => {
+    useSettings().setStateCode(null)
+    history.replaceState(
+      null,
+      '',
+      '/#capture?' +
+        new URLSearchParams({
+          title: 'Frontend Engineer',
+          employer: 'Acme Robotics',
+          url: 'https://boards.example.com/acme/jobs/1',
+        }).toString(),
+    )
+    wrapper = mount(App)
+    await nextTick()
+
+    expect((wrapper.get('#f-employer').element as HTMLInputElement).value).toBe('Acme Robotics')
+    expect((wrapper.get('#f-jobtype').element as HTMLInputElement).value).toBe('Frontend Engineer')
+    expect(window.location.hash).toBe('')
+  })
 })

@@ -372,4 +372,63 @@ describe('EntryForm', () => {
       expect(wrapper.emitted('cancel')).toHaveLength(1)
     })
   })
+
+  describe('capture from a job posting', () => {
+    const job = () => ({
+      jobType: 'Frontend Engineer',
+      employer: 'Acme Robotics',
+      address: 'https://boards.example.com/acme/jobs/1',
+    })
+    const value = (wrapper: ReturnType<typeof mount>, selector: string) =>
+      (wrapper.get(selector).element as HTMLInputElement | HTMLSelectElement).value
+
+    it("fills the job, today, and the state's online-application activity and result", async () => {
+      const wrapper = mount(EntryForm, { props: { captured: job() } })
+      await nextTick()
+
+      expect(value(wrapper, '#f-jobtype')).toBe('Frontend Engineer')
+      expect(value(wrapper, '#f-employer')).toBe('Acme Robotics')
+      expect(value(wrapper, '#f-addr')).toBe('https://boards.example.com/acme/jobs/1')
+      expect(value(wrapper, '#f-date')).toBe(toLocalISODate(new Date()))
+      // Starting values from the generic config (ADR 0012); the site stays blank.
+      expect(value(wrapper, '#f-activity')).toBe('apply_online')
+      expect(value(wrapper, '#f-result')).toBe('Submitted application')
+      expect(value(wrapper, '#f-site')).toBe('')
+      expect(wrapper.text()).toContain('boards.example.com')
+      expect(wrapper.findAll('.copied')).toHaveLength(5)
+    })
+
+    it('saves only when the claimant presses Add to log', async () => {
+      const wrapper = mount(EntryForm, { props: { captured: job() } })
+      await nextTick()
+      expect(wrapper.emitted('submit')).toBeUndefined()
+
+      await wrapper.get('form').trigger('submit')
+      const draft = wrapper.emitted('submit')?.[0]?.[0] as EntryDraft
+      expect(draft).toMatchObject({
+        activityId: 'apply_online',
+        activity: 'Applied online for a job',
+        employer: 'Acme Robotics',
+        jobType: 'Frontend Engineer',
+        result: 'Submitted application',
+      })
+      expect(draft.linkedTo).toBeUndefined()
+    })
+
+    it('drops the from-page mark once a field is changed', async () => {
+      const wrapper = mount(EntryForm, { props: { captured: job() } })
+      await nextTick()
+      await wrapper.get('#f-employer').setValue('Acme Robotics, Inc.')
+      await wrapper.get('#f-activity').setValue('interview')
+      expect(wrapper.findAll('.copied')).toHaveLength(3)
+    })
+
+    it("uses the claimant's state's wording", async () => {
+      useSettings().setStateCode('WA')
+      const wrapper = mount(EntryForm, { props: { captured: job() } })
+      await nextTick()
+      expect(value(wrapper, '#f-activity')).toBe('apply_employer')
+      expect(value(wrapper, '#f-result')).toBe('Application submitted')
+    })
+  })
 })

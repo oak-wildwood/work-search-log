@@ -29,7 +29,10 @@ The one exception is **Follow up** on an existing Entry: it copies the fields th
 job (`employer`, `jobType`, `address`, `phone`, `contactName`, `contract`) and links the new Entry
 to it, and preselects the state config's `follow_up_activity`
 ([ADR 0011](./docs/decisions/0011-follow-up-preselects-an-activity.md)), while every other field,
-the date included, starts blank. Nothing else may copy from earlier Entries. See
+the date included, starts blank. Nothing else may copy from earlier Entries. The other exception is a **capture** from the Chrome extension in
+`extension/`: it fills `jobType`, `employer`, `address` and today's date from the posting the claimant has open, preselects the state config's `capture_activity` and `capture_result`, fills nothing else, and never saves
+([ADR 0012](./docs/decisions/0012-capture-a-job-posting-from-the-browser.md)). Widening that needs a
+new ADR too. See
 [ADR 0009](./docs/decisions/0009-follow-up-copies-the-jobs-own-fields.md). The copied list lives in
 `FOLLOW_UP_COPIED_FIELDS` (`src/lib/followUp.ts`); widening it needs a new ADR.
 

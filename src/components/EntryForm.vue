@@ -6,6 +6,7 @@ import { resolveActivity } from '../config'
 import { noAutofillAttrs } from '../lib/noAutofill'
 import { followUpFields, type FollowUpCopiedField } from '../lib/followUp'
 import { formatISODate, toLocalISODate } from '../lib/weeks'
+import { captureSourceHost, type CapturedJob } from '../lib/capture'
 
 const { config } = useStateConfig()
 
@@ -13,6 +14,8 @@ const props = defineProps<{
   editing?: Entry | null
   /** The Entry whose Follow up opened this form for a new, linked Entry. */
   followingUp?: Entry | null
+  /** A job posting the browser extension read off a page (ADR 0012). */
+  captured?: CapturedJob | null
 }>()
 
 const emit = defineEmits<{
@@ -129,6 +132,42 @@ watch(
 
 const isFollowingUp = computed(() => !!props.followingUp && !props.editing)
 
+// A capture fills the job's title, employer and posting URL from the page the
+// claimant had open, the date with today, and the state config's activity and
+// result for an online application (ADR 0012). All are starting values.
+watch(
+  () => props.captured,
+  (job) => {
+    if (!job) return
+    Object.assign(draft, blankDraft(), job)
+    draft.date = toLocalISODate(new Date())
+    draft.activityId = config.value.captureActivityId ?? ''
+    draft.result = config.value.captureResult ?? ''
+    siteChoice.value = ''
+    legacyActivityLabel.value = ''
+    message.value = ''
+  },
+  { immediate: true },
+)
+
+const isCapture = computed(() => !!props.captured && !props.editing && !props.followingUp)
+const captureHost = computed(() => (props.captured ? captureSourceHost(props.captured) : ''))
+
+/** Marks a field still holding the value a capture filled into it. */
+function isCaptured(field: keyof CapturedJob | 'activityId' | 'result'): boolean {
+  const job = props.captured
+  if (!isCapture.value || !job) return false
+  if (field === 'activityId') {
+    const preset = config.value.captureActivityId
+    return !!preset && draft.activityId === preset
+  }
+  if (field === 'result') {
+    const preset = config.value.captureResult
+    return !!preset && draft.result === preset
+  }
+  return job[field] !== '' && draft[field] === job[field]
+}
+
 /** Marks a field still holding the value Follow up copied into it. */
 function isCopied(field: FollowUpCopiedField): boolean {
   const source = props.followingUp
@@ -184,6 +223,15 @@ function handleCancel() {
       </p>
     </div>
 
+    <div v-if="isCapture" class="follow-up-banner">
+      <span class="mode-tag">From page</span>
+      <p class="follow-up-hint">
+        Fields marked <em>from page</em> were filled from {{ captureHost || 'the job posting' }}:
+        the date is today, and what you did and the result assume you applied there. Check each
+        before adding it.
+      </p>
+    </div>
+
     <div v-if="followingUp && isFollowingUp" class="follow-up-banner">
       <span class="mode-tag">Linked</span>
       <div>
@@ -203,8 +251,9 @@ function handleCancel() {
         <label for="f-date">Date</label>
         <div class="date-row">
           <input id="f-date" v-model="draft.date" type="date" required />
-          <!-- The date is never filled in for the claimant (ADR 0004, 0009); this is
-               a one-click way to choose today, not a default. -->
+          <!-- The date is never filled in for the claimant (ADR 0004, 0009), except
+               by a capture they started from a job posting (ADR 0012); this is a
+               one-click way to choose today, not a default. -->
           <button
             type="button"
             class="today-btn"
@@ -226,7 +275,9 @@ function handleCancel() {
         </div>
       </div>
       <div class="field">
-        <label for="f-activity">What you did</label>
+        <label for="f-activity"
+          >What you did <span v-if="isCaptured('activityId')" class="copied">from page</span></label
+        >
         <select id="f-activity" v-model="draft.activityId" required>
           <option value="">Select an activity type…</option>
           <option v-for="opt in config.activityTypes" :key="opt.id" :value="opt.id">
@@ -258,7 +309,9 @@ function handleCancel() {
         />
       </div>
       <div class="field">
-        <label for="f-result">Result</label>
+        <label for="f-result"
+          >Result <span v-if="isCaptured('result')" class="copied">from page</span></label
+        >
         <select id="f-result" v-model="draft.result">
           <option value="">Select result…</option>
           <option v-for="opt in config.resultOptions" :key="opt" :value="opt">{{ opt }}</option>
@@ -266,7 +319,9 @@ function handleCancel() {
       </div>
     </div>
     <div v-else class="field">
-      <label for="f-result">Result</label>
+      <label for="f-result"
+        >Result <span v-if="isCaptured('result')" class="copied">from page</span></label
+      >
       <select id="f-result" v-model="draft.result">
         <option value="">Select result…</option>
         <option v-for="opt in config.resultOptions" :key="opt" :value="opt">{{ opt }}</option>
@@ -276,7 +331,8 @@ function handleCancel() {
     <div class="two-col">
       <div class="field">
         <label for="f-employer"
-          >Employer <span v-if="isCopied('employer')" class="copied">copied</span></label
+          >Employer <span v-if="isCopied('employer')" class="copied">copied</span
+          ><span v-if="isCaptured('employer')" class="copied">from page</span></label
         >
         <input
           id="f-employer"
@@ -288,7 +344,8 @@ function handleCancel() {
       </div>
       <div class="field">
         <label for="f-jobtype"
-          >Job sought <span v-if="isCopied('jobType')" class="copied">copied</span></label
+          >Job sought <span v-if="isCopied('jobType')" class="copied">copied</span
+          ><span v-if="isCaptured('jobType')" class="copied">from page</span></label
         >
         <input
           id="f-jobtype"
@@ -305,7 +362,8 @@ function handleCancel() {
     <div class="field">
       <label for="f-addr"
         >Job posting URL or employer address
-        <span v-if="isCopied('address')" class="copied">copied</span></label
+        <span v-if="isCopied('address')" class="copied">copied</span
+        ><span v-if="isCaptured('address')" class="copied">from page</span></label
       >
       <input
         id="f-addr"
@@ -382,7 +440,12 @@ function handleCancel() {
       <button type="button" class="ghost-btn" @click="showMoreFields = !showMoreFields">
         {{ showMoreFields ? 'Fewer fields' : 'More fields' }}
       </button>
-      <button v-if="editing || followingUp" type="button" class="ghost-btn" @click="handleCancel">
+      <button
+        v-if="editing || followingUp || isCapture"
+        type="button"
+        class="ghost-btn"
+        @click="handleCancel"
+      >
         Cancel
       </button>
     </div>

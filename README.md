@@ -28,6 +28,8 @@ setting can also keep a second copy on a small server running on that same compu
   up before you clear browser data, switch devices, or reinstall
 - Print / save-as-PDF view
 - Light and dark themes, responsive down to phone width
+- Optional Chrome extension that starts an entry from the job posting you have open: title,
+  employer, posting URL and today's date (see [below](#optional-start-an-entry-from-a-job-posting))
 - Optional second copy on a local server, for Chrome: off by default, and it only ever talks to your
   own computer
 - Nothing leaves your browser by default: no accounts, no analytics, and no network calls unless you
@@ -80,6 +82,14 @@ share them with anyone.
 in Vercel and previews start appearing on PRs; ignore it and nothing changes. GitHub Pages stays
 the production deploy either way, which is what `deploymentEnabled.main: false` in that file is
 for.
+
+## Optional: start an entry from a job posting
+
+The [`extension/`](./extension/) folder holds a small Chrome extension. Click its button on a job
+posting or application page and the log opens with the job title, employer, posting URL and today's
+date filled in. You choose what you did and press **Add to log**; it never saves for you, and it uses
+no AI and sends nothing anywhere. [`extension/README.md`](./extension/README.md) covers installing
+it and how it works.
 
 ## Optional: keep a copy on a local server
 

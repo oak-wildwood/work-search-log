@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import globals from 'globals'
 import pluginVue from 'eslint-plugin-vue'
 import pluginVueA11y from 'eslint-plugin-vuejs-accessibility'
 import vueTsEslintConfig from '@vue/eslint-config-typescript'
@@ -11,6 +12,11 @@ export default [
   ...pluginVueA11y.configs['flat/recommended'],
   ...vueTsEslintConfig(),
   eslintConfigPrettier,
+  {
+    // The Chrome extension is plain JavaScript run by the browser, not by Vite.
+    files: ['extension/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
+  },
   {
     rules: {
       'vue/multi-word-component-names': 'off',

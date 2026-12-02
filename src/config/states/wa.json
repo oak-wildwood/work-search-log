@@ -10,6 +10,8 @@
   "claim_id_label": "Customer ID or SSN",
   "has_online_logging": false,
 
+  "capture_activity": "apply_employer",
+  "capture_result": "Application submitted",
   "activity_types": [
     {
       "id": "contact_employer",
