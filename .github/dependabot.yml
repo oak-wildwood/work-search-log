@@ -13,7 +13,7 @@ updates:
       prefix: chore
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
   # Minor and patch updates come as one grouped PR. Major versions come one
   # per PR, since those are the ones that need reading.
   - package-ecosystem: npm
