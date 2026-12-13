@@ -7,7 +7,8 @@ test('the log loads without errors', async ({ page }) => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
 
-  await page.goto('/')
+  // Relative, so it stays under the base path in baseURL.
+  await page.goto('./')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Work Search Log' })).toBeVisible()
   await expect(page.locator('main')).toBeVisible()

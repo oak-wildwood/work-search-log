@@ -28,7 +28,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:coverage
-      - run: npm run build
+      # Same base as pages.yml, so the smoke test loads what Pages will serve.
+      - run: npm run build -- --base=/work-search-log/
       - run: npx playwright install --with-deps chromium
-      # Serves the production build and loads it in a browser.
+      # Serves that build and loads it in a browser.
       - run: npm run test:e2e
