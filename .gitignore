@@ -33,3 +33,7 @@ coverage
 
 # Vercel CLI local state
 .vercel
+
+# playwright
+/test-results/
+/playwright-report/

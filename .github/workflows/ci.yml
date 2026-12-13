@@ -1,3 +1,5 @@
+# Runs on every pull request, Dependabot's included, so a dependency bump
+# that breaks the app shows up red before it merges.
 name: CI
 
 on:
@@ -20,3 +22,6 @@ jobs:
       - run: npm run format:check
       - run: npm run test:coverage
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Serves the production build and loads it in a browser.
+      - run: npm run test:e2e
