@@ -11,7 +11,8 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm run preview',
+    // CI has already built the app one step earlier, so only serve it there.
+    command: process.env.CI ? 'npm run preview' : 'npm run build && npm run preview',
     url: 'http://localhost:4173',
     timeout: 180_000,
     reuseExistingServer: !process.env.CI,
