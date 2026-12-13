@@ -1,3 +1,5 @@
+# Runs on every pull request, Dependabot's included, so a dependency bump
+# that breaks the app shows up red before it merges.
 name: CI
 
 on:
@@ -6,9 +8,16 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to the same PR cancels the run still going, so a burst of
+# pushes costs one run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,4 +28,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:coverage
-      - run: npm run build
+      # Same base as pages.yml, so the smoke test loads what Pages will serve.
+      - run: npm run build -- --base=/work-search-log/
+      - run: npx playwright install --with-deps chromium
+      # Serves that build and loads it in a browser.
+      - run: npm run test:e2e
